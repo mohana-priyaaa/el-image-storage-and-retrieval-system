@@ -1,0 +1,107 @@
+{
+  "Admin Dashboard": {
+    "accessible": true,
+    "buttons_found": 4,
+    "buttons_tested": 2,
+    "successful_buttons": 0,
+    "inputs_found": 0,
+    "links_found": 0,
+    "dropdowns_found": 0
+  },
+  "Search Images /search-files": {
+    "accessible": true,
+    "search_tested": true,
+    "filters_tested": true,
+    "download_tested": true
+  },
+  "MDB Data Download": {
+    "accessible": true,
+    "buttons_found": 5,
+    "buttons_tested": 2,
+    "successful_buttons": 0,
+    "inputs_found": 4,
+    "links_found": 0,
+    "dropdowns_found": 1
+  },
+  "User Management": {
+    "accessible": true,
+    "buttons_found": 48,
+    "buttons_tested": 44,
+    "successful_buttons": 1,
+    "inputs_found": 3,
+    "links_found": 2,
+    "dropdowns_found": 1
+  },
+  "Machine Management": {
+    "accessible": true,
+    "buttons_found": 38,
+    "buttons_tested": 34,
+    "successful_buttons": 1,
+    "inputs_found": 5,
+    "links_found": 2,
+    "dropdowns_found": 3
+  },
+  "Search Files": {
+    "accessible": true,
+    "buttons_found": 10,
+    "buttons_tested": 7,
+    "successful_buttons": 1,
+    "inputs_found": 9,
+    "links_found": 0,
+    "dropdowns_found": 1
+  },
+  "Search EL Images": {
+    "accessible": false
+  },
+  "Search IVC Files": {
+    "accessible": false
+  },
+  "Search RFID": {
+    "accessible": false
+  },
+  "MDB Data Management": {
+    "accessible": true,
+    "buttons_found": 5,
+    "buttons_tested": 2,
+    "successful_buttons": 0,
+    "inputs_found": 4,
+    "links_found": 0,
+    "dropdowns_found": 1
+  },
+  "Reports Admin": {
+    "accessible": true,
+    "buttons_found": 3,
+    "buttons_tested": 1,
+    "successful_buttons": 0,
+    "inputs_found": 4,
+    "links_found": 0,
+    "dropdowns_found": 2
+  },
+  "User Reports": {
+    "accessible": true,
+    "buttons_found": 3,
+    "buttons_tested": 1,
+    "successful_buttons": 0,
+    "inputs_found": 0,
+    "links_found": 0,
+    "dropdowns_found": 0
+  },
+  "Storage Monitor": {
+    "accessible": true,
+    "buttons_found": 5,
+    "buttons_tested": 2,
+    "successful_buttons": 1,
+    "inputs_found": 1,
+    "links_found": 0,
+    "dropdowns_found": 1
+  },
+  "Machine Status": {
+    "accessible": true,
+    "buttons_found": 9,
+    "buttons_tested": 7,
+    "successful_buttons": 1,
+    "inputs_found": 0,
+    "links_found": 0,
+    "dropdowns_found": 0
+  }
+}

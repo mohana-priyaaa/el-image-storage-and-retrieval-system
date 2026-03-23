@@ -1,0 +1,86 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.windows
+    container_name: tata-backend-windows
+    platform: windows/amd64
+    ports:
+      - "4444:4444"
+    environment:
+      # Disable BuildKit for Windows containers
+      DOCKER_BUILDKIT: "0"
+      COMPOSE_DOCKER_CLI_BUILD: "0"
+      TZ: "UTC"
+      DATABASE_URL: "postgresql://azureuser:qrdstata%402025@tata-power-el.postgres.database.azure.com:5432/tatapower?sslmode=require"
+      JWT_SECRET: "change_me_in_prod"
+      MINIO_ENDPOINT: "minio:9000"
+      MINIO_ACCESS_KEY: "minioadmin"
+      MINIO_SECRET_KEY: "minioadmin"
+      MINIO_SECURE: "false"
+      BASE_COPY_DIRECTORY: "D:\\mnt\\NewFileCenter"
+      DISABLE_SCHEDULER: "true"
+      # MDB machine databases
+      I6_DB_SERVER: "172.18.7.74\\SQLEXPRESS,1433"
+      I6_DB_NAME: "I6"
+      I6_DB_USERNAME: "cmtadmin3"
+      I6_DB_PASSWORD: "cmti@2025"
+      I6_DB_TRUSTED: "false"
+      I6_DB_DRIVER: "ODBC Driver 18 for SQL Server"
+      I5_DB_SERVER: "172.18.7.24\\SQLEXPRESS,1433"
+      I5_DB_NAME: "I5"
+      I5_DB_USERNAME: "cmtadmin4"
+      I5_DB_PASSWORD: "cmti@2025"
+      I5_DB_TRUSTED: "false"
+      I5_DB_DRIVER: "ODBC Driver 18 for SQL Server"
+      I7_DB_SERVER: "172.18.100.33\\SQLEXPRESS,1433"
+      I7_DB_NAME: "I7"
+      I7_DB_USERNAME: "cmtadmin5"
+      I7_DB_PASSWORD: "cmti@2025"
+      I7_DB_TRUSTED: "false"
+      I7_DB_DRIVER: "ODBC Driver 18 for SQL Server"
+      # Windows network share creds (if used by endpoints)
+      NETWORK_SHARE_PATH: "\\\\172.18.100.67\\Temp_download"
+      NETWORK_SHARE_USER: "SDC-7"
+      NETWORK_SHARE_PASS: "SDC5954"
+      NETWORK_SHARE_DOMAIN: "your_domain"
+    volumes:
+      - "D:/NewFileCenter:C:/mnt/NewFileCenter:ro"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend2
+      dockerfile: Dockerfile.windows
+      args:
+        VITE_BACKEND_URL: http://0.0.0.0:4444
+    container_name: tata-frontend-windows
+    platform: windows/amd64
+    ports:
+      - "3001:80"
+    environment:
+      # Disable BuildKit for Windows containers
+      DOCKER_BUILDKIT: "0"
+      COMPOSE_DOCKER_CLI_BUILD: "0"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Note: MinIO typically runs on Linux containers
+  # You may need to run MinIO separately or use a Windows-compatible alternative
+  # minio:
+  #   image: minio/minio:RELEASE.2025-01-18T00-31-37Z
+  #   container_name: tata-minio
+  #   command: server /data --console-address ":9001"
+  #   ports:
+  #     - "9000:9000"
+  #     - "9001:9001"
+  #   environment:
+  #     - MINIO_ROOT_USER=minioadmin
+  #     - MINIO_ROOT_PASSWORD=minioadmin
+  #     - TZ=UTC
+  #   volumes:
+  #     - type: bind
+  #       source: D:/minio
+  #       target: /data
+  #   restart: unless-stopped

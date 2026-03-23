@@ -1,0 +1,21 @@
+fastapi
+uvicorn
+sqlalchemy
+psycopg2-binary
+python-dotenv
+passlib[bcrypt]==1.7.4
+bcrypt==3.2.2
+python-jose
+pydantic[email]
+pandas
+openpyxl
+python-multipart
+pytz
+requests
+apscheduler
+minio
+azure-storage-blob
+azure-identity
+# pyodbc is handled separately via install-packages.ps1 to allow for Windows-specific builds
+pywin32
+pyodbc

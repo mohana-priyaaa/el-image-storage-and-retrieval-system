@@ -1,0 +1,85 @@
+{
+  "Admin Dashboard": {
+    "accessible": true,
+    "elements": {
+      "buttons": 4,
+      "working_buttons": 1,
+      "cards": 8,
+      "statistics": 4,
+      "charts": 5
+    }
+  },
+  "User Management": {
+    "accessible": true,
+    "elements": {
+      "buttons": 48,
+      "working_buttons": 0,
+      "tables": 1,
+      "forms": 0,
+      "search_inputs": 3
+    }
+  },
+  "Machine Management": {
+    "accessible": true,
+    "elements": {
+      "buttons": 38,
+      "working_buttons": 0,
+      "tables": 1,
+      "forms": 0,
+      "status": 20
+    }
+  },
+  "Search Files": {
+    "accessible": true,
+    "elements": {
+      "search_inputs": 0,
+      "filters_buttons": 1,
+      "results_buttons": 1,
+      "export_buttons": 1
+    }
+  },
+  "MDB Data Management": {
+    "accessible": true,
+    "elements": {
+      "buttons": 5,
+      "working_buttons": 1,
+      "tables": 0,
+      "upload_buttons": 1,
+      "sync_buttons": 1
+    }
+  },
+  "Reports Admin": {
+    "accessible": true,
+    "elements": {
+      "filters_buttons": 1,
+      "charts": 8,
+      "export_buttons": 1
+    }
+  },
+  "Storage Monitor": {
+    "accessible": true,
+    "elements": {
+      "monitoring_buttons": 1,
+      "buttons": 5,
+      "working_buttons": 1,
+      "progress": 0,
+      "cleanup_buttons": 1
+    }
+  },
+  "Machine Status": {
+    "accessible": true,
+    "elements": {
+      "status": 0,
+      "buttons": 9,
+      "working_buttons": 1,
+      "refresh_buttons": 1,
+      "monitoring_buttons": 1
+    }
+  },
+  "Navigation": {
+    "menu_items": 8,
+    "successful_menu_nav": 0,
+    "direct_nav_success": 5,
+    "breadcrumbs_found": false
+  }
+}

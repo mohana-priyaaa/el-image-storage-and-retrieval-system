@@ -1,0 +1,63 @@
+# escape=`
+
+# Use Windows Server Core base image (LTSC 2022)
+FROM mcr.microsoft.com/windows/servercore:ltsc2022
+
+SHELL ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command"]
+
+WORKDIR C:\app
+
+# Copy helper scripts
+COPY install-odbc.ps1 C:\app\install-odbc.ps1
+
+# Copy offline ODBC installers
+COPY odbc C:\app\odbc
+
+# Install Python 3.13 - Download embeddable package (most reliable method for containers)
+RUN powershell -Command "$ProgressPreference='SilentlyContinue'; Write-Host 'Downloading Python 3.13 embeddable package...'; Invoke-WebRequest -Uri 'https://www.python.org/ftp/python/3.13.0/python-3.13.0-embed-amd64.zip' -OutFile \"C:\\python-embed.zip\""
+
+# Extract Python to C:\Python313 (no spaces - avoids path issues)
+RUN powershell -Command "Write-Host 'Extracting Python to C:\\Python313...'; Expand-Archive -Path \"C:\\python-embed.zip\" -DestinationPath \"C:\\Python313\" -Force; Remove-Item \"C:\\python-embed.zip\" -ErrorAction SilentlyContinue; Write-Host 'Python extracted successfully'"
+
+# Enable site-packages for embeddable Python (required for pip to work)
+RUN powershell -Command "Write-Host 'Configuring embeddable Python for pip...'; $pthFile = \"C:\\Python313\\python313._pth\"; if (Test-Path $pthFile) { $content = Get-Content $pthFile; $content = $content -replace '^#import site$', 'import site'; $content | Set-Content $pthFile; Write-Host 'Enabled site-packages' }"
+
+# Install pip for embeddable Python
+RUN powershell -Command "Write-Host 'Installing pip for embeddable Python...'; $ProgressPreference='SilentlyContinue'; Invoke-WebRequest -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile \"C:\\Python313\\get-pip.py\"; & \"C:\\Python313\\python.exe\" \"C:\\Python313\\get-pip.py\"; Remove-Item \"C:\\Python313\\get-pip.py\" -ErrorAction SilentlyContinue; Write-Host 'pip installed successfully'"
+
+# Verify Python installation
+RUN powershell -Command "if (-not (Test-Path \"C:\\Python313\\python.exe\")) { Write-Host 'ERROR: Python not found!'; exit 1 }; & \"C:\\Python313\\python.exe\" --version; Write-Host 'Python verified at C:\\Python313\\python.exe'"
+
+# Install ODBC Driver 18 from offline installers
+RUN C:\app\install-odbc.ps1
+
+# Set Python environment variables
+ENV PYTHON_HOME="C:\Python313"
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONPATH="C:\app;C:\app\app"
+
+# Copy requirements file
+COPY requirements.windows.txt C:\app\requirements.txt
+
+# Install Python packages
+RUN powershell -Command "$env:Path = \"C:\\Python313;C:\\Python313\\Scripts;\" + $env:Path; & \"C:\\Python313\\python.exe\" -m pip install --no-warn-script-location -r C:\app\requirements.txt"
+
+# Install pywin32 and run post-install script
+RUN powershell -Command "$env:Path = \"C:\\Python313;C:\\Python313\\Scripts;\" + $env:Path; Write-Host 'Installing pywin32...'; & \"C:\\Python313\\python.exe\" -m pip install pywin32; $pywin32PostInstall = \"C:\\Python313\\Scripts\\pywin32_postinstall.py\"; if (Test-Path $pywin32PostInstall) { Write-Host 'Running pywin32 post-install script...'; & \"C:\\Python313\\python.exe\" $pywin32PostInstall -install; Write-Host 'pywin32 post-install completed' } else { Write-Host 'WARNING: pywin32_postinstall.py not found, trying alternative...'; $scriptsPath = \"C:\\Python313\\Lib\\site-packages\\pywin32_system32\"; if (Test-Path $scriptsPath) { Copy-Item \"$scriptsPath\\*\" \"C:\\Python313\\Lib\\site-packages\\\" -Force; Write-Host 'pywin32 files copied manually' } }"
+
+# Copy application code
+COPY app C:\app\app
+COPY migrations C:\app\migrations
+COPY others C:\app\others
+COPY jobs.sqlite C:\app\jobs.sqlite
+COPY upload_progress.json C:\app\upload_progress.json
+COPY .env C:\app\.env
+
+EXPOSE 4444
+
+# Copy startup script
+COPY server.py C:\app\server.py
+
+# Start FastAPI application
+CMD ["powershell", "-ExecutionPolicy", "Bypass", "-Command", "cd C:\\app; & \"C:\\Python313\\python.exe\" server.py"]

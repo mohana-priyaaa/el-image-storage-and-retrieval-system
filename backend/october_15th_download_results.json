@@ -1,0 +1,13 @@
+{
+  "October 15th Data Download": {
+    "accessible": true,
+    "date_set": true,
+    "databases_found": 0,
+    "database_names": [],
+    "all_databases_selected": false,
+    "download_buttons": 0,
+    "download_successful": false,
+    "tables_found": 0,
+    "export_buttons": 0
+  }
+}

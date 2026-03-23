@@ -1,0 +1,44 @@
+# escape=`
+# Windows Container Dockerfile for Frontend
+
+# Stage 1: Build the application
+FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS builder
+WORKDIR C:/app
+
+# Install Node.js
+RUN powershell -Command "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri 'https://nodejs.org/dist/v20.11.0/node-v20.11.0-x64.msi' -OutFile 'nodejs.msi'; Start-Process msiexec.exe -ArgumentList '/i', 'nodejs.msi', '/quiet', '/norestart' -Wait; Remove-Item 'nodejs.msi'
+
+# Set environment variable for backend URL
+ARG VITE_BACKEND_URL=http://172.18.7.24:8989
+ENV VITE_BACKEND_URL=${VITE_BACKEND_URL}
+ENV NODE_OPTIONS="--max-old-space-size=4096"
+
+# Copy package files
+COPY package.json package-lock.json* bun.lock* ./
+
+# Install dependencies
+RUN npm ci || npm install
+
+# Copy source code
+COPY . .
+
+# Build the application
+RUN npm run build
+
+# Stage 2: Serve with Node.js HTTP server (simpler than IIS)
+FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS runner
+WORKDIR C:/app
+
+# Install Node.js
+RUN powershell -Command "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri 'https://nodejs.org/dist/v20.11.0/node-v20.11.0-x64.msi' -OutFile 'nodejs.msi'; Start-Process msiexec.exe -ArgumentList '/i', 'nodejs.msi', '/quiet', '/norestart' -Wait; Remove-Item 'nodejs.msi'
+
+# Copy built files and server script from builder stage
+COPY --from=builder C:/app/dist C:/app/dist
+COPY server.windows.js C:/app/server.js
+
+# Expose port 80
+EXPOSE 80
+
+# Start Node.js HTTP server
+CMD ["powershell", "-Command", "$env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User'); node C:/app/server.js"]
+

@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Upload Status Dashboard</title>
+    
+    <!-- Ant Design CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.24.2/dist/reset.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/antd@5.24.2/dist/antd.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+                'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+                sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: #f5f5f5;
+            min-height: 100vh;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        .main-header {
+            background: #061a31;
+            color: #fff;
+            padding: 0 32px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            font-family: 'Source Code Pro', 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .header-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            margin: 0;
+            letter-spacing: 1px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .horizontal-nav {
+            background: #fff;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            position: fixed;
+            top: 80px;
+            width: 100%;
+            z-index: 999;
+            padding: 0 24px;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .nav-tab {
+            padding: 16px 24px;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #666;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-tab:hover {
+            color: #061a31;
+            background: #fafafa;
+        }
+
+        .nav-tab.active {
+            color: #061a31;
+            border-bottom-color: #1890ff;
+            font-weight: 600;
+        }
+
+         .content-wrapper {
+             margin-top: 80px;
+             padding-top: 50px;
+             width: 100%;
+         }
+
+         .tab-content {
+             display: none;
+             padding: 24px;
+             animation: fadeIn 0.3s ease-in;
+             width: 100%;
+             box-sizing: border-box;
+         }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .log-viewer {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            max-height: 600px;
+            overflow-y: auto;
+            line-height: 1.8;
+        }
+
+        .log-entry {
+            margin: 4px 0;
+            padding: 4px 8px;
+            border-left: 3px solid transparent;
+        }
+
+        .log-entry.info {
+            border-left-color: #1890ff;
+        }
+
+        .log-entry.success {
+            border-left-color: #52c41a;
+        }
+
+        .log-entry.error {
+            border-left-color: #ff4d4f;
+            color: #ff7875;
+        }
+
+        .log-entry.warning {
+            border-left-color: #faad14;
+            color: #ffc53d;
+        }
+
+        .connection-status-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: #fafafa;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #52c41a;
+        }
+
+        .status-dot.disconnected {
+            background: #ff4d4f;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Ant Design Card Styles */
+        .ant-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
+            margin-bottom: 24px;
+        }
+
+        .ant-card-head {
+            padding: 16px 24px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .ant-card-head-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: rgba(0, 0, 0, 0.88);
+        }
+
+        .ant-card-body {
+            padding: 24px;
+        }
+
+         /* Ant Design Row/Col */
+         .ant-row {
+             display: flex;
+             flex-wrap: nowrap;
+             margin: 0;
+             width: 100%;
+         }
+
+         .ant-col {
+             padding: 0;
+         }
+
+         .ant-col-xs-24 { width: 100%; }
+         .ant-col-sm-12 { width: 50%; }
+         .ant-col-md-8 { width: 33.333333%; }
+         .ant-col-md-12 { width: 50%; }
+         .ant-col-md-16 { width: 66.666667%; }
+         .ant-col-lg-6 { width: 25%; }
+
+         @media (max-width: 768px) {
+             .ant-col-sm-12, .ant-col-md-8, .ant-col-md-12, .ant-col-md-16, .ant-col-lg-6 {
+                 width: 100%;
+             }
+         }
+
+        /* Ant Design Statistic */
+        .ant-statistic {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        .ant-statistic-title {
+            margin-bottom: 4px;
+            color: rgba(0, 0, 0, 0.45);
+            font-size: 14px;
+            line-height: 1.5715;
+        }
+
+        .ant-statistic-content {
+            color: rgba(0, 0, 0, 0.88);
+            font-size: 24px;
+            line-height: 1.5715;
+        }
+
+        .ant-statistic-content-value {
+            display: inline-block;
+            direction: ltr;
+        }
+
+        /* Ant Design Button */
+        .ant-btn {
+            line-height: 1.5715;
+            position: relative;
+            display: inline-block;
+            font-weight: 400;
+            white-space: nowrap;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.645, 0.045, 0.355, 1);
+            user-select: none;
+            touch-action: manipulation;
+            height: 32px;
+            padding: 4px 15px;
+            font-size: 14px;
+            border-radius: 6px;
+            border: 1px solid #d9d9d9;
+            background: #fff;
+            color: rgba(0, 0, 0, 0.88);
+        }
+
+        .ant-btn:hover {
+            color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        .ant-btn-secondary {
+            background: #fff;
+            border-color: #d9d9d9;
+            color: rgba(0, 0, 0, 0.88);
+        }
+
+        .ant-btn-secondary:hover {
+            color: #4096ff;
+            border-color: #4096ff;
+        }
+
+        /* Ant Design Tag */
+        .ant-tag {
+            display: inline-block;
+            padding: 0 8px;
+            font-size: 12px;
+            line-height: 20px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            background: #fff;
+            color: rgba(0, 0, 0, 0.88);
+        }
+
+        .ant-tag-success {
+            background: #f6ffed;
+            border-color: #b7eb8f;
+            color: #52c41a;
+        }
+
+        .ant-tag-error {
+            background: #fff2f0;
+            border-color: #ffccc7;
+            color: #ff4d4f;
+        }
+
+        .ant-tag-warning {
+            background: #fffbe6;
+            border-color: #ffe58f;
+            color: #faad14;
+        }
+
+        /* Ant Design Descriptions */
+        .ant-descriptions {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        .ant-descriptions-item {
+            padding-bottom: 16px;
+            vertical-align: top;
+        }
+
+        .ant-descriptions-item-label {
+            display: inline-block;
+            color: rgba(0, 0, 0, 0.45);
+            font-size: 14px;
+            line-height: 1.5715;
+            margin-right: 8px;
+        }
+
+        .ant-descriptions-item-content {
+            display: inline-block;
+            color: rgba(0, 0, 0, 0.88);
+            font-size: 14px;
+            line-height: 1.5715;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="main-header">
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <h1 class="header-title">🚀 Azure Upload Dashboard</h1>
+        </div>
+        <div style="color: #fff; opacity: 0.9;">
+            Last updated: <span id="lastUpdate">--</span>
+        </div>
+    </div>
+
+    <!-- Horizontal Navigation -->
+    <div class="horizontal-nav">
+        <div class="nav-tabs">
+            <div class="nav-tab active" data-tab="status">
+                <span>📊 Status</span>
+            </div>
+            <div class="nav-tab" data-tab="logs">
+                <span>📋 Logs</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content Wrapper -->
+    <div class="content-wrapper">
+        <!-- Status Tab -->
+        <div class="tab-content active" id="status-tab">
+            <div style="width: 100%; padding: 0 24px;">
+                <h2 style="margin-bottom: 24px; color: #061a31; font-size: 24px; font-weight: 600;">Azure Upload Status</h2>
+                
+                <!-- Full Width Layout: Connections and Machine Status Side by Side -->
+                <div class="ant-row" style="gap: 24px; margin: 0;">
+                    <!-- Connections Section -->
+                    <div class="ant-col" style="flex: 0 0 400px; max-width: 400px;">
+                        <!-- Service Connections -->
+                        <div class="ant-card" style="margin-bottom: 24px;">
+                            <div class="ant-card-head">
+                                <div class="ant-card-head-title">🔌 Service Connections</div>
+                            </div>
+                            <div class="ant-card-body">
+                                <div class="connection-status-item" style="margin-bottom: 16px;">
+                                    <div class="status-dot connected" id="azureStatusDot"></div>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: 600; color: #061a31; margin-bottom: 4px;">Azure Blob Storage</div>
+                                        <div style="font-size: 12px; color: #999;">Container: newfilecenter</div>
+                                    </div>
+                                    <span class="ant-tag ant-tag-success" id="azureStatusTag">Connected</span>
+                                </div>
+                                <div class="connection-status-item" style="margin-bottom: 0;">
+                                    <div class="status-dot connected" id="dbStatusDot"></div>
+                                    <div style="flex: 1;">
+                                        <div style="font-weight: 600; color: #061a31; margin-bottom: 4px;">PostgreSQL Database</div>
+                                        <div style="font-size: 12px; color: #999;">Azure PostgreSQL</div>
+                                    </div>
+                                    <span class="ant-tag ant-tag-success" id="dbStatusTag">Connected</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Connection Details -->
+                        <div class="ant-card">
+                            <div class="ant-card-head">
+                                <div class="ant-card-head-title">⚙️ Configuration</div>
+                            </div>
+                            <div class="ant-card-body">
+                                <div class="ant-descriptions">
+                                    <div class="ant-descriptions-item" style="padding-bottom: 12px; border-bottom: 1px solid #f0f0f0; margin-bottom: 12px;">
+                                        <span class="ant-descriptions-item-label" style="font-weight: 500;">Azure Container</span>
+                                        <span class="ant-descriptions-item-content">newfilecenter</span>
+                                    </div>
+                                    <div class="ant-descriptions-item" style="padding-bottom: 12px; border-bottom: 1px solid #f0f0f0; margin-bottom: 12px;">
+                                        <span class="ant-descriptions-item-label" style="font-weight: 500;">Database</span>
+                                        <span class="ant-descriptions-item-content">Azure PostgreSQL</span>
+                                    </div>
+                                    <div class="ant-descriptions-item" style="padding-bottom: 12px; border-bottom: 1px solid #f0f0f0; margin-bottom: 12px;">
+                                        <span class="ant-descriptions-item-label" style="font-weight: 500;">Schema</span>
+                                        <span class="ant-descriptions-item-content">machines</span>
+                                    </div>
+                                    <div class="ant-descriptions-item" style="padding-bottom: 0;">
+                                        <span class="ant-descriptions-item-label" style="font-weight: 500;">Upload Interval</span>
+                                        <span class="ant-descriptions-item-content">Every 2 hours</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Machine Status Section - Full Remaining Width -->
+                    <div class="ant-col" style="flex: 1; min-width: 0;">
+                        <div class="ant-card">
+                            <div class="ant-card-head">
+                                <div class="ant-card-head-title">📊 Machine Upload Status</div>
+                            </div>
+                            <div class="ant-card-body">
+                                <div id="machineStatusCards">
+                                    <div style="text-align: center; padding: 40px; color: #999;">
+                                        Loading machine status...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Tab -->
+        <div class="tab-content" id="logs-tab">
+            <div style="max-width: 1400px; margin: 0 auto;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <h2 style="margin: 0; color: #061a31; font-size: 24px; font-weight: 600;">Recent Logs</h2>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="ant-btn" onclick="loadLogs()">🔄 Refresh</button>
+                        <button class="ant-btn ant-btn-secondary" onclick="window.open('azure_upload_scheduler.log', '_blank')">📄 View Full Log</button>
+                        <button class="ant-btn ant-btn-secondary" onclick="toggleAutoRefresh()">
+                            ⏱️ Auto-refresh: <span id="autoRefreshStatus">OFF</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="ant-card">
+                    <div class="ant-card-body">
+                        <div class="log-viewer" id="logViewer">
+                            <div style="text-align: center; padding: 40px; color: #999;">
+                                Click "Refresh" to load recent log entries, or click "View Full Log" to see the complete log file.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let autoRefreshInterval = null;
+        let autoRefreshEnabled = false;
+
+        // Tab switching
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const tabName = tab.getAttribute('data-tab');
+                
+                // Update active tab
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // Update active content
+                document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                document.getElementById(`${tabName}-tab`).classList.add('active');
+                
+                // Load data for active tab
+                if (tabName === 'status') {
+                    loadStatus();
+                } else if (tabName === 'logs') {
+                    loadLogs();
+                }
+            });
+        });
+
+        // Update timestamp
+        function updateTimestamp() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleString();
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            if (!dateString || dateString === '--') return '--';
+            try {
+                const date = new Date(dateString);
+                return date.toLocaleString();
+            } catch (e) {
+                return dateString;
+            }
+        }
+
+        // Load status
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/status').catch(() => null);
+                
+                if (response && response.ok) {
+                    const data = await response.json();
+                    updateStatusDisplay(data);
+                } else {
+                    updateStaticStatus();
+                }
+            } catch (error) {
+                console.error('Error loading status:', error);
+                updateStaticStatus();
+            }
+        }
+
+        // Update status display
+        function updateStatusDisplay(data) {
+            // Update machine status cards
+            if (data.machine_types && data.machine_types.length > 0) {
+                const cardsHtml = data.machine_types.map(machine => {
+                    const type = machine.machine_type.toUpperCase();
+                    const status = machine.last_upload_status || 'Unknown';
+                    const statusColor = status === 'success' ? 'success' : status === 'failed' ? 'error' : 'warning';
+                    
+                     return `
+                         <div style="margin-bottom: 24px; padding: 16px; background: #fafafa; border-radius: 8px; border-left: 4px solid ${status === 'success' ? '#52c41a' : status === 'failed' ? '#ff4d4f' : '#faad14'};">
+                             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                                 <div style="font-weight: 600; font-size: 16px; color: #061a31;">${type} Machine</div>
+                                 <span class="ant-tag ant-tag-${statusColor}">${status}</span>
+                             </div>
+                             <div class="ant-row" style="gap: 16px;">
+                                 <div class="ant-col ant-col-xs-24 ant-col-sm-12" style="padding: 0;">
+                                     <div style="margin-bottom: 12px;">
+                                         <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Last Upload</div>
+                                         <div style="font-size: 14px; color: #061a31; font-weight: 500;">${formatDate(machine.last_upload_time)}</div>
+                                     </div>
+                                     <div style="margin-bottom: 12px;">
+                                         <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Next Upload</div>
+                                         <div style="font-size: 14px; color: #061a31; font-weight: 500;">${formatDate(machine.next_scheduled_upload)}</div>
+                                     </div>
+                                 </div>
+                                 <div class="ant-col ant-col-xs-24 ant-col-sm-12" style="padding: 0;">
+                                     <div style="display: flex; gap: 16px; margin-bottom: 12px;">
+                                         <div style="flex: 1;">
+                                             <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Uploaded</div>
+                                             <div style="font-size: 18px; color: #52c41a; font-weight: 600;">${machine.last_upload_count || 0}</div>
+                                         </div>
+                                         <div style="flex: 1;">
+                                             <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Skipped</div>
+                                             <div style="font-size: 18px; color: #faad14; font-weight: 600;">${machine.last_upload_skipped || 0}</div>
+                                         </div>
+                                         <div style="flex: 1;">
+                                             <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Errors</div>
+                                             <div style="font-size: 18px; color: #ff4d4f; font-weight: 600;">${machine.last_upload_errors || 0}</div>
+                                         </div>
+                                     </div>
+                                     ${machine.last_error_message ? `
+                                     <div style="margin-top: 12px; padding: 12px; background: #fff2f0; border-radius: 6px; border-left: 3px solid #ff4d4f;">
+                                         <div style="font-size: 12px; color: #666; margin-bottom: 4px;">Last Error</div>
+                                         <div style="font-size: 12px; color: #ff4d4f; word-break: break-word;">${escapeHtml(machine.last_error_message)}</div>
+                                     </div>
+                                     ` : ''}
+                                 </div>
+                             </div>
+                         </div>
+                     `;
+                }).join('');
+                
+                document.getElementById('machineStatusCards').innerHTML = cardsHtml;
+            }
+
+        }
+
+        // Update static status
+        function updateStaticStatus() {
+            // Status display removed with Overview tab
+        }
+
+        // Load logs
+        async function loadLogs() {
+            const logViewer = document.getElementById('logViewer');
+            logViewer.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">Loading logs...</div>';
+
+            try {
+                const response = await fetch('/api/logs?lines=100').catch(() => null);
+                
+                if (response && response.ok) {
+                    const data = await response.json();
+                    displayLogs(data.logs || []);
+                } else {
+                    logViewer.innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: #999;">
+                            <p>📄 To view logs, please use one of the following methods:</p>
+                            <p style="margin-top: 15px;"><strong>Option 1:</strong> Click "View Full Log" button above to open the log file</p>
+                            <p><strong>Option 2:</strong> Open <code style="background: #2a2a2a; padding: 2px 6px; border-radius: 4px;">azure_upload_scheduler.log</code> file in a text editor</p>
+                            <p style="margin-top: 15px; color: #999;">The log file contains detailed information about upload operations, errors, and system status.</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                logViewer.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #999;">
+                        <p>📄 Log file viewing requires server access.</p>
+                        <p style="margin-top: 15px;">Click "View Full Log" button to open <code style="background: #2a2a2a; padding: 2px 6px; border-radius: 4px;">azure_upload_scheduler.log</code> directly</p>
+                        <p style="margin-top: 15px; color: #999;">The log file contains detailed information about all upload operations.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Display logs
+        function displayLogs(logs) {
+            const logViewer = document.getElementById('logViewer');
+            if (!logs || logs.length === 0) {
+                logViewer.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">No logs available</div>';
+                return;
+            }
+
+            logViewer.innerHTML = logs.map(log => {
+                let className = 'info';
+                if (log.includes('ERROR') || log.includes('error') || log.includes('❌')) {
+                    className = 'error';
+                } else if (log.includes('SUCCESS') || log.includes('✅')) {
+                    className = 'success';
+                } else if (log.includes('WARNING') || log.includes('warning')) {
+                    className = 'warning';
+                }
+                return `<div class="log-entry ${className}">${escapeHtml(log)}</div>`;
+            }).join('');
+            
+            // Scroll to bottom
+            logViewer.scrollTop = logViewer.scrollHeight;
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Toggle auto-refresh
+        function toggleAutoRefresh() {
+            autoRefreshEnabled = !autoRefreshEnabled;
+            const statusEl = document.getElementById('autoRefreshStatus');
+            
+            if (autoRefreshEnabled) {
+                statusEl.textContent = 'ON (30s)';
+                autoRefreshInterval = setInterval(() => {
+                    loadStatus();
+                    if (document.getElementById('logs-tab').classList.contains('active')) {
+                        loadLogs();
+                    }
+                    updateTimestamp();
+                }, 30000);
+            } else {
+                statusEl.textContent = 'OFF';
+                if (autoRefreshInterval) {
+                    clearInterval(autoRefreshInterval);
+                    autoRefreshInterval = null;
+                }
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateTimestamp();
+            loadStatus(); // Load status on page load (Status tab is active by default)
+            
+            // Update timestamp every minute
+            setInterval(updateTimestamp, 60000);
+        });
+    </script>
+</body>
+</html>
