@@ -1,0 +1,4 @@
+
+# Ignore Azure scheduler logs
+Tata2/backend_azure/*.log
+
